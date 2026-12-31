@@ -1,0 +1,880 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102b46">
+<title>FileSure | Company Search</title>
+<meta name="description" content="Find Indian companies by registered name, former name or company identification number.">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/7.0.0/fuse.min.js"></script>
+
+<style>
+:root {
+  --navy: #102b46;
+  --blue: #2463a5;
+  --blue-light: #eaf2fc;
+  --ink: #172b40;
+  --muted: #718096;
+  --border: #e2e8f0;
+  --surface: #ffffff;
+  --background: #f5f7fa;
+  --green: #16734b;
+  --red: #b43c3c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  background: var(--background);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+button, input, select { font: inherit; }
+
+header {
+  background: var(--navy);
+  color: white;
+}
+
+.nav {
+  max-width: 1120px;
+  margin: auto;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -.5px;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+}
+
+.nav-note {
+  font-size: 12px;
+  color: #cbd8e6;
+}
+
+main {
+  max-width: 1120px;
+  margin: auto;
+  padding: 48px 24px 65px;
+}
+
+.eyebrow {
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: clamp(29px, 4vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -1.5px;
+  margin: 10px 0;
+  color: var(--navy);
+}
+
+.subtitle {
+  color: var(--muted);
+  max-width: 620px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.search-panel {
+  margin-top: 32px;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 24px;
+  box-shadow: 0 5px 22px rgba(20, 45, 70, .045);
+}
+
+.field-label {
+  font-size: 13px;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 9px;
+}
+
+.search-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 0 13px;
+  min-height: 52px;
+  transition: border .2s, box-shadow .2s;
+}
+
+.search-wrap:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(36, 99, 165, .12);
+}
+
+.search-icon {
+  color: var(--muted);
+  font-size: 19px;
+  margin-right: 10px;
+}
+
+.search-wrap input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 15px;
+  color: var(--ink);
+  background: transparent;
+  min-width: 0;
+}
+
+.search-wrap input::placeholder { color: #9aa6b5; }
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 14px;
+  align-items: end;
+  margin-top: 19px;
+}
+
+.filter-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.filter-group select {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  background: white;
+  outline: none;
+  min-height: 42px;
+}
+
+.filter-group select:focus {
+  border-color: var(--blue);
+}
+
+.clear-btn {
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--blue);
+  border-radius: 8px;
+  padding: 10px 17px;
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 42px;
+}
+
+.clear-btn:hover { background: var(--blue-light); }
+
+.helper {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 13px;
+}
+
+.stats {
+  display: flex;
+  gap: 12px;
+  margin: 25px 0;
+  flex-wrap: wrap;
+}
+
+.stat {
+  background: white;
+  border: 1px solid var(--border);
+  padding: 12px 17px;
+  border-radius: 9px;
+  min-width: 135px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 20px;
+  color: var(--navy);
+}
+
+.stat span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+
+.results-heading h2 {
+  font-size: 17px;
+  margin: 0;
+  color: var(--navy);
+}
+
+.results-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.results {
+  display: grid;
+  gap: 12px;
+}
+
+.company-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 19px 20px;
+  transition: border-color .2s, transform .2s, box-shadow .2s;
+}
+
+.company-card:hover {
+  border-color: #b4c9e2;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(20, 45, 70, .06);
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.company-name {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 730;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.match-label {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--blue);
+  background: var(--blue-light);
+  border-radius: 4px;
+  padding: 3px 7px;
+  margin-top: 7px;
+}
+
+.status {
+  padding: 5px 10px;
+  border-radius: 20px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.status.active {
+  background: #e6f5ed;
+  color: #16734b;
+}
+
+.status.strike-off {
+  background: #fff0ed;
+  color: #ad4638;
+}
+
+.status.amalgamated {
+  background: #f0edff;
+  color: #6651a5;
+}
+
+.status.under-liquidation {
+  background: #fff4dc;
+  color: #936515;
+}
+
+.company-number {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+
+.card-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  border-top: 1px solid #edf0f4;
+  margin-top: 15px;
+  padding-top: 14px;
+}
+
+.detail-label {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.detail-value {
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.old-name {
+  margin-top: 12px;
+  padding: 9px 11px;
+  background: #f8fafc;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.old-name strong { color: #52657a; }
+
+.empty, .loading, .error {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.empty h3 {
+  color: var(--navy);
+  margin: 5px 0;
+  font-size: 17px;
+}
+
+.empty p, .loading p, .error p {
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 440px;
+  margin: 8px auto;
+}
+
+.suggestions {
+  margin: 14px auto 0;
+  padding: 0;
+  list-style: none;
+  max-width: 450px;
+}
+
+.suggestions li { margin: 7px 0; }
+
+.suggestion-btn {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #f8fafc;
+  padding: 7px 12px;
+  color: var(--blue);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding-top: 35px;
+}
+
+@media (max-width: 650px) {
+  main { padding: 34px 15px 45px; }
+  .nav { padding: 15px; }
+  .nav-note { font-size: 10px; }
+  .search-panel { padding: 17px; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  .clear-btn { grid-column: 1 / -1; }
+  .card-details { grid-template-columns: 1fr 1fr; }
+  .company-card { padding: 15px; }
+  .company-name { font-size: 14px; }
+  .status { font-size: 10px; }
+  .stat { flex: 1; min-width: 110px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="brand-icon">F</div>
+      <span>FileSure</span>
+    </div>
+    <div class="nav-note">Indian Company Intelligence</div>
+  </div>
+</header>
+
+<main>
+  <div class="eyebrow">Company Registry</div>
+  <h1>Find the right company.</h1>
+  <p class="subtitle">
+    Search registered Indian companies by name, previous name
+    or company identification number. Even if you don't spell
+    it exactly right.
+  </p>
+
+  <section class="search-panel">
+    <label class="field-label" for="searchInput">
+      Search companies
+    </label>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input
+        id="searchInput"
+        type="search"
+        maxlength="200"
+        placeholder="Try a company name, old name or CIN..."
+        autocomplete="off"
+      >
+    </div>
+
+    <div class="filters">
+      <div class="filter-group">
+        <label for="stateFilter">State</label>
+        <select id="stateFilter">
+          <option value="">All states</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="statusFilter">Company status</label>
+        <select id="statusFilter">
+          <option value="">All statuses</option>
+        </select>
+      </div>
+
+      <button class="clear-btn" id="clearBtn" type="button">
+        Clear filters
+      </button>
+    </div>
+
+    <div class="helper">
+      Search example: "Bluepeak", "Everline Foods" or a company number.
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Registry statistics">
+    <div class="stat">
+      <strong id="totalCompanies">—</strong>
+      <span>Companies indexed</span>
+    </div>
+    <div class="stat">
+      <strong id="activeCompanies">—</strong>
+      <span>Active companies</span>
+    </div>
+    <div class="stat">
+      <strong id="statesCount">—</strong>
+      <span>States covered</span>
+    </div>
+  </section>
+
+  <section>
+    <div class="results-heading">
+      <h2 id="resultsTitle">Company directory</h2>
+      <span class="results-count" id="resultsCount"></span>
+    </div>
+    <div class="results" id="results" aria-live="polite">
+      <div class="loading">
+        <p>Loading company records...</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    FileSure Company Search · Company data provided for this project
+  </div>
+</main>
+
+<script>
+const searchInput = document.getElementById("searchInput");
+const stateFilter = document.getElementById("stateFilter");
+const statusFilter = document.getElementById("statusFilter");
+const clearBtn = document.getElementById("clearBtn");
+const results = document.getElementById("results");
+const resultsTitle = document.getElementById("resultsTitle");
+const resultsCount = document.getElementById("resultsCount");
+
+let companies = [];
+let fuse;
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+function formatCapital(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "Not available";
+
+  return "₹" + amount.toLocaleString("en-IN");
+}
+
+function formatDate(value) {
+  if (!value) return "Not available";
+  const parts = value.split("-");
+  if (parts.length !== 3) return value;
+
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+function getStatusClass(status) {
+  return String(status).toLowerCase().replace(/\s+/g, "-");
+}
+
+async function loadCompanies() {
+  try {
+    const response = await fetch("./companies.csv");
+
+    if (!response.ok) {
+      throw new Error("Could not load the company CSV file.");
+    }
+
+    const csvText = await response.text();
+
+    const parsed = Papa.parse(csvText, {
+      header: true,
+      skipEmptyLines: "greedy",
+      transformHeader: header => header.trim()
+    });
+
+    if (parsed.errors.length) {
+      console.warn("CSV parsing warnings:", parsed.errors);
+    }
+
+    companies = parsed.data
+      .filter(row =>
+        row.company_number &&
+        row.name &&
+        row.state &&
+        row.status
+      )
+      .map(row => ({
+        company_number: row.company_number.trim(),
+        name: row.name.trim(),
+        old_name: (row.old_name || "").trim(),
+        state: row.state.trim(),
+        incorporated: (row.incorporated || "").trim(),
+        status: row.status.trim(),
+        paid_up_capital_inr: row.paid_up_capital_inr
+      }));
+
+    if (!companies.length) {
+      throw new Error("No valid company records were found.");
+    }
+
+    fuse = new Fuse(companies, {
+      keys: [
+        { name: "company_number", weight: 1.5 },
+        { name: "name", weight: 1.3 },
+        { name: "old_name", weight: 1.1 }
+      ],
+      threshold: 0.38,
+      ignoreLocation: true,
+      minMatchCharLength: 2,
+      includeScore: true,
+      includeMatches: true
+    });
+
+    populateFilters();
+    updateStatistics();
+    renderResults();
+
+  } catch (error) {
+    console.error(error);
+    results.innerHTML = `
+      <div class="error">
+        <h3>Unable to load company records</h3>
+        <p>${escapeHTML(error.message)}</p>
+        <p>Check that companies.csv is in the same folder as index.html.</p>
+        <button class="clear-btn" onclick="loadCompanies()">
+          Try again
+        </button>
+      </div>`;
+  }
+}
+
+function populateFilters() {
+  const states = [...new Set(companies.map(c => c.state))].sort();
+  const statuses = [...new Set(companies.map(c => c.status))].sort();
+
+  states.forEach(state => {
+    const option = document.createElement("option");
+    option.value = state;
+    option.textContent = state;
+    stateFilter.appendChild(option);
+  });
+
+  statuses.forEach(status => {
+    const option = document.createElement("option");
+    option.value = status;
+    option.textContent = status;
+    statusFilter.appendChild(option);
+  });
+}
+
+function updateStatistics() {
+  document.getElementById("totalCompanies").textContent =
+    companies.length;
+
+  document.getElementById("activeCompanies").textContent =
+    companies.filter(c => c.status === "Active").length;
+
+  document.getElementById("statesCount").textContent =
+    new Set(companies.map(c => c.state)).size;
+}
+
+function getMatchLabel(company, query, matches) {
+  const q = query.toLowerCase();
+
+  if (company.company_number.toLowerCase().includes(q)) {
+    return "Company number match";
+  }
+
+  if (company.name.toLowerCase().includes(q)) {
+    return "Registered name match";
+  }
+
+  if (company.old_name.toLowerCase().includes(q)) {
+    return "Previous name match";
+  }
+
+  const matchedKey = matches?.[0]?.key;
+
+  if (matchedKey === "old_name") return "Previous name match";
+  if (matchedKey === "company_number") return "Company number match";
+
+  return "Similar name match";
+}
+
+function getFilteredResults(query) {
+  let found;
+
+  if (query.trim()) {
+    found = fuse.search(query.trim()).map(result => ({
+      company: result.item,
+      score: result.score ?? 1,
+      matches: result.matches
+    }));
+  } else {
+    found = companies.map(company => ({
+      company,
+      score: 0,
+      matches: []
+    }));
+  }
+
+  return found.filter(({ company }) => {
+    const matchesState =
+      !stateFilter.value || company.state === stateFilter.value;
+
+    const matchesStatus =
+      !statusFilter.value || company.status === statusFilter.value;
+
+    return matchesState && matchesStatus;
+  });
+}
+
+function createCard(item, query) {
+  const company = item.company;
+
+  const card = document.createElement("article");
+  card.className = "company-card";
+
+  const label = query
+    ? getMatchLabel(company, query, item.matches)
+    : "Company record";
+
+  card.innerHTML = `
+    <div class="card-top">
+      <div>
+        <h3 class="company-name">
+          ${escapeHTML(company.name)}
+        </h3>
+        <span class="match-label">${escapeHTML(label)}</span>
+        <div class="company-number">
+          CIN / Company No.: ${escapeHTML(company.company_number)}
+        </div>
+      </div>
+
+      <span class="status ${escapeHTML(getStatusClass(company.status))}">
+        ${escapeHTML(company.status)}
+      </span>
+    </div>
+
+    <div class="card-details">
+      <div>
+        <span class="detail-label">Registered state</span>
+        <span class="detail-value">${escapeHTML(company.state)}</span>
+      </div>
+
+      <div>
+        <span class="detail-label">Incorporated</span>
+        <span class="detail-value">${escapeHTML(formatDate(company.incorporated))}</span>
+      </div>
+
+      <div>
+        <span class="detail-label">Paid-up capital</span>
+        <span class="detail-value">${escapeHTML(formatCapital(company.paid_up_capital_inr))}</span>
+      </div>
+    </div>
+
+    ${company.old_name ? `
+      <div class="old-name">
+        <strong>Former name:</strong>
+        ${escapeHTML(company.old_name)}
+      </div>
+    ` : ""}
+  `;
+
+  return card;
+}
+
+function renderEmpty(query, filteredCount) {
+  const empty = document.createElement("div");
+  empty.className = "empty";
+
+  let title = "No companies found";
+  let message = "Try a different spelling, a shorter company name, a previous name or a company number.";
+
+  if (!query && filteredCount === 0) {
+    message = "No records match these filters. Try clearing one or both filters.";
+  }
+
+  empty.innerHTML = `
+    <div class="empty-icon">⌕</div>
+    <h3>${escapeHTML(title)}</h3>
+    <p>${escapeHTML(message)}</p>
+    <button class="clear-btn" type="button">
+      Clear search and filters
+    </button>
+  `;
+
+  empty.querySelector("button").addEventListener("click", clearAll);
+  results.appendChild(empty);
+
+  if (query) {
+    const relaxed = new Fuse(companies, {
+      keys: ["name", "old_name"],
+      threshold: 0.65,
+      ignoreLocation: true
+    });
+
+    const suggestions = relaxed.search(query).slice(0, 3);
+
+    if (suggestions.length) {
+      const list = document.createElement("ul");
+      list.className = "suggestions";
+
+      suggestions.forEach(result => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.className = "suggestion-btn";
+        btn.textContent = result.item.name;
+
+        btn.addEventListener("click", () => {
+          searchInput.value = result.item.name;
+          renderResults();
+        });
+
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+
+      empty.appendChild(list);
+    }
+  }
+}
+
+function renderResults() {
+  if (!fuse) return;
+
+  const query = searchInput.value.trim();
+  const found = getFilteredResults(query);
+
+  results.innerHTML = "";
+
+  resultsTitle.textContent = query
+    ? "Search results"
+    : "Company directory";
+
+  resultsCount.textContent =
+    `${found.length} ${found.length === 1 ? "company" : "companies"} found`;
+
+  if (!found.length) {
+    renderEmpty(query, found.length);
+    return;
+  }
+
+  found.slice(0, 100).forEach(item => {
+    results.appendChild(createCard(item, query));
+  });
+
+  if (found.length > 100) {
+    const note = document.createElement("p");
+    note.className = "helper";
+    note.textContent =
+      "Showing the first 100 matches. Refine your search or filters to narrow the results.";
+    results.appendChild(note);
+  }
+}
+
+function clearAll() {
+  searchInput.value = "";
+  stateFilter.value = "";
+  statusFilter.value = "";
+  renderResults();
+}
+
+searchInput.addEventListener("input", renderResults);
+stateFilter.addEventListener("change", renderResults);
+statusFilter.addEventListener("change", renderResults);
+clearBtn.addEventListener("click", clearAll);
+
+loadCompanies();
+</script>
+</body>
+</html>
