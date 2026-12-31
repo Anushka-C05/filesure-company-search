@@ -100,9 +100,9 @@ The application uses external CDN libraries for Fuse.js and PapaParse, so an int
 
 The application is deployed using GitHub Pages.
 
-**Live Application:** [Add your GitHub Pages URL here]
+**Live Application:** https://anushka-c05.github.io/filesure-company-search/
 
-**GitHub Repository:** [Add your public GitHub repository URL here]
+**GitHub Repository:** https://github.com/Anushka-C05/filesure-company-search
 
 ## AI-Assisted Development
 
